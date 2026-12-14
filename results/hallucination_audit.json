@@ -1,0 +1,7 @@
+{
+  "source_fact": "The article identifies 56.1% as the closed-book baseline and says some middle-position results fall below it.",
+  "map_output_example": "GPT-3.5-Turbo performs at 56.1% when relevant info is in the middle, versus closed-book settings.",
+  "where_introduced": "Map chunk 1",
+  "final_summary_contains_56_1_percent": false,
+  "assessment": "The Map sentence misattributes the closed-book baseline. The final Reduce summary omits that number, so this specific error does not appear in the final summary."
+}

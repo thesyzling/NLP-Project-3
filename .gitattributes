@@ -1,0 +1,2 @@
+# Keep the recorded source/data bytes stable across platforms.
+* -text

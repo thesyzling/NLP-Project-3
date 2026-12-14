@@ -1,0 +1,6 @@
+{
+  "full_map_reduce": "results/20261214T172349_086030Z_full_map_reduce",
+  "truncated_baseline": "results/20261214T172418_985789Z_truncated_baseline",
+  "comparison_large_chunks": "results/20261214T172426_829139Z_comparison_large_chunks",
+  "comparison_small_chunks": "results/20261214T172447_706719Z_comparison_small_chunks"
+}

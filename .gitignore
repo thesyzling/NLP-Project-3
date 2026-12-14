@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.runtime/
+PRESENTATION_PRACTICE_EN.txt
+*.log
+.env
