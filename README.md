@@ -62,4 +62,4 @@ The beginning/middle/end audit shows that the middle-position finding was retain
 - data/ — source PDF, extracted full text, reference abstract, fixed live-test segment and source notes.
 - results/ — saved raw calls, Map/Reduce outputs, scores and figures.
 
-AI tools assisted with implementation and result analysis. The results and limitations are documented so the recorded experiment can be explained and reproduced.
+The public submission retains the four final experiment conditions and excludes preliminary runs, private practice notes and local environments. AI tools assisted with implementation and result analysis.

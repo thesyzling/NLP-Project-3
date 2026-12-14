@@ -20,8 +20,6 @@ def run_metrics(folder):
 
 
 def write_markdown(runs, rows, audit, hallucination):
-    source = read_json(ROOT / "data/SOURCE.md") if False else None
-    del source
     lines = [
         "# Project III — Technical Report",
         "",

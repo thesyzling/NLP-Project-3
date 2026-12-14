@@ -12,5 +12,4 @@ key_fact_audit.json tracks selected facts at the beginning, middle and end.
 hallucination_audit.json records one incorrect Map attribution that the final
 Reduce summary omitted. rouge_comparison.png is the score chart.
 
-Older preliminary runs remain in the local working folder but are not part of
-the public submission package.
+The public submission contains only the four final experiment runs.
