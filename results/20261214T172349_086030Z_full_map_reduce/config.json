@@ -1,5 +1,5 @@
 {
-  "status": "ready_for_local_experiment",
+  "status": "completed_local_experiment",
   "model": "qwen3:4b-instruct",
   "ollama_url": "http://127.0.0.1:11434",
   "document_path": "data/document.txt",

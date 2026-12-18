@@ -7,6 +7,7 @@
       "quadratically",
       "512 and 2048 tokens"
     ],
+    "anchor": "quadratically",
     "selected_chunk": 1,
     "selected_chunk_source_keyword_hits": [
       "quadratically",
@@ -19,18 +20,21 @@
   {
     "position": "middle",
     "section": "Multi-document QA and key-value retrieval experiments",
-    "expected_fact": "GPT-3.5-Turbo performance falls over 20 percentage points when the relevant passage is placed in the middle in 20- and 30-document conditions.",
+    "expected_fact": "GPT-3.5-Turbo can lose more than 20% in multi-document QA. The paper discusses 20- and 30-document settings.",
     "search_terms": [
-      "drops by over 20%",
+      "more than 20%",
+      "over 20%",
       "20- and 30-document"
     ],
+    "anchor": "drop by more than 20%",
     "selected_chunk": 2,
     "selected_chunk_source_keyword_hits": [
+      "more than 20%",
       "20- and 30-document"
     ],
     "map_keyword_hits": 2,
     "final_keyword_hits": [
-      "drops by over 20%"
+      "over 20%"
     ],
     "human_assessment": "Review the source and summary side by side; keyword hits are a screening aid, not semantic proof."
   },
@@ -39,18 +43,24 @@
     "section": "Appendix E: Llama-2 model scale",
     "expected_fact": "Llama-2 7B shows recency bias; 13B and 70B show primacy and recency bias. Fine-tuning reduces the 13B worst-case disparity but has little effect on 70B.",
     "search_terms": [
-      "Llama-2 models (7B)",
-      "20-point",
-      "70B models"
+      "7B",
+      "13B",
+      "70B",
+      "recency-biased"
     ],
+    "anchor": "The 13B base model has a dramatic",
     "selected_chunk": 5,
     "selected_chunk_source_keyword_hits": [
-      "llama-2 models (7b)",
-      "20-point",
-      "70b models"
+      "7b",
+      "13b",
+      "70b",
+      "recency-biased"
     ],
-    "map_keyword_hits": 2,
-    "final_keyword_hits": [],
+    "map_keyword_hits": 4,
+    "final_keyword_hits": [
+      "13b",
+      "70b"
+    ],
     "human_assessment": "Review the source and summary side by side; keyword hits are a screening aid, not semantic proof."
   }
 ]

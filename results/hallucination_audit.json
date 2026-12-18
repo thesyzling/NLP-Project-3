@@ -1,4 +1,8 @@
 {
+  "source_excerpt": "Given these results, we hypothesize that prior work (e.g., Khandelwal et al., 2018; Sun et al., 2021) did not previously observe any primacy bias in language models because the models they studied were too small (less than 1B parameters).",
+  "map_excerpt": "Prior work missed primacy bias due to small model sizes (less than 1B parameters).",
+  "final_excerpt": "Prior work missed primacy bias due to small model sizes (<1B parameters).",
+  "certainty_check": "The authors propose a hypothesis. Map 5 states it as a cause and Reduce keeps that stronger claim.",
   "source_fact": "The article identifies 56.1% as the closed-book baseline and says some middle-position results fall below it.",
   "map_output_example": "GPT-3.5-Turbo performs at 56.1% when relevant info is in the middle, versus closed-book settings.",
   "where_introduced": "Map chunk 1",

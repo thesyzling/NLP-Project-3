@@ -1,4 +1,4 @@
-"""Paragraph-first packing with sentence/word fallback, never character truncation."""
+"""Pack blank-line blocks (PDF pages here), splitting oversized blocks as needed."""
 import re
 
 
@@ -32,7 +32,7 @@ def pack_parts(parts, fits):
 
 
 def chunk_document(text, fits):
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    if not paragraphs:
+    blocks = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    if not blocks:
         raise ValueError("Document is empty.")
-    return pack_parts(paragraphs, fits)
+    return pack_parts(blocks, fits)

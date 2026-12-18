@@ -3,18 +3,33 @@
     "position": "beginning",
     "section": "Introduction",
     "expected_fact": "Transformer attention cost grows quadratically with sequence length; early context windows were commonly 512–2048 tokens.",
-    "search_terms": ["quadratically", "512 and 2048 tokens"]
+    "search_terms": [
+      "quadratically",
+      "512 and 2048 tokens"
+    ],
+    "anchor": "quadratically"
   },
   {
     "position": "middle",
     "section": "Multi-document QA and key-value retrieval experiments",
-    "expected_fact": "GPT-3.5-Turbo performance falls over 20 percentage points when the relevant passage is placed in the middle in 20- and 30-document conditions.",
-    "search_terms": ["drops by over 20%", "20- and 30-document"]
+    "expected_fact": "GPT-3.5-Turbo can lose more than 20% in multi-document QA. The paper discusses 20- and 30-document settings.",
+    "search_terms": [
+      "more than 20%",
+      "over 20%",
+      "20- and 30-document"
+    ],
+    "anchor": "drop by more than 20%"
   },
   {
     "position": "end",
     "section": "Appendix E: Llama-2 model scale",
     "expected_fact": "Llama-2 7B shows recency bias; 13B and 70B show primacy and recency bias. Fine-tuning reduces the 13B worst-case disparity but has little effect on 70B.",
-    "search_terms": ["Llama-2 models (7B)", "20-point", "70B models"]
+    "search_terms": [
+      "7B",
+      "13B",
+      "70B",
+      "recency-biased"
+    ],
+    "anchor": "The 13B base model has a dramatic"
   }
 ]

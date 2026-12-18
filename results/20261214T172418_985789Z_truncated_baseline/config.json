@@ -1,5 +1,5 @@
 {
-  "status": "ready_for_local_experiment",
+  "status": "completed_local_experiment",
   "model": "qwen3:4b-instruct",
   "ollama_url": "http://127.0.0.1:11434",
   "document_path": "data/document.txt",
@@ -11,7 +11,7 @@
   "safety_tokens": 128,
   "map_output_tokens": 384,
   "reduce_output_tokens": 512,
-  "chunk_tokens": 2300,
+  "chunk_tokens": null,
   "comparison_chunk_tokens": [
     1500,
     900

@@ -2,6 +2,8 @@
   {
     "name": "full_map_reduce",
     "path": "results/20261214T172349_086030Z_full_map_reduce",
+    "target": 2300,
+    "seconds": 25.77,
     "chunks": 5,
     "input_tokens": 9175,
     "rouge1": 0.2931034482758621,
@@ -11,6 +13,8 @@
   {
     "name": "truncated_baseline",
     "path": "results/20261214T172418_985789Z_truncated_baseline",
+    "target": null,
+    "seconds": 3.91,
     "chunks": 1,
     "input_tokens": 3391,
     "rouge1": 0.5666666666666667,
@@ -20,6 +24,8 @@
   {
     "name": "comparison_large_chunks",
     "path": "results/20261214T172426_829139Z_comparison_large_chunks",
+    "target": 1500,
+    "seconds": 16.95,
     "chunks": 5,
     "input_tokens": 5000,
     "rouge1": 0.3352941176470588,
@@ -29,6 +35,8 @@
   {
     "name": "comparison_small_chunks",
     "path": "results/20261214T172447_706719Z_comparison_small_chunks",
+    "target": 900,
+    "seconds": 22.48,
     "chunks": 7,
     "input_tokens": 5000,
     "rouge1": 0.3826086956521739,
@@ -38,6 +46,7 @@
   {
     "name": "map_only_no_reduce",
     "path": "results/map_only_summary.txt",
+    "input_tokens": 9175,
     "chunks": 5,
     "rouge1": 0.2157497303128371,
     "rouge2": 0.09081081081081081,

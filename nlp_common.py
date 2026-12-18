@@ -40,6 +40,65 @@ class LocalOllama:
         self.session = requests.Session()
         self.session.trust_env = False  # Do not forward local text to a configured proxy.
 
+    def ensure_running(self):
+        """Reuse the local server, or start the installed Ollama and wait for its API."""
+        import os
+        import shutil
+        import subprocess
+        import time
+        import requests
+
+        def version():
+            try:
+                response = self.session.get(self.url + "/api/version", timeout=2)
+            except (requests.ConnectionError, requests.Timeout):
+                return None
+            response.raise_for_status()
+            return response.json()["version"]
+
+        current = version()
+        if current:
+            print("Connected to local Ollama", current, flush=True)
+            return current
+        executable = shutil.which("ollama")
+        if not executable and os.name == "nt":
+            candidate = Path(os.environ["LOCALAPPDATA"]) / "Programs/Ollama/ollama.exe"
+            if candidate.is_file():
+                executable = str(candidate)
+        if not executable:
+            raise RuntimeError("Ollama is missing. Install Ollama before the live demo.")
+        print("Starting local Ollama...", flush=True)
+        log = Path(__file__).resolve().parent / ".runtime/ollama.log"
+        log.parent.mkdir(exist_ok=True)
+        with log.open("ab") as output:
+            process = subprocess.Popen(
+                [executable, "serve"], env={**os.environ, "OLLAMA_HOST": self.url},
+                stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            time.sleep(.5)
+            current = version()
+            if current:
+                print("Local Ollama is ready", current, flush=True)
+                return current
+            if process.poll() is not None:
+                break
+        raise RuntimeError("Ollama could not start. See project_3/.runtime/ollama.log.")
+
+    def prepare_live_model(self, expected_quant):
+        self.ensure_running()
+        tag = self.config["model"]
+        response = self.session.get(self.url + "/api/tags", timeout=10)
+        response.raise_for_status()
+        if tag not in {item["name"] for item in response.json()["models"]}:
+            raise RuntimeError(f"Local model {tag} is missing. Check 'ollama list' before recording.")
+        quant = self.model_info()["details"]["quantization_level"]
+        if quant != expected_quant:
+            raise ValueError(f"Expected {expected_quant} for {tag}, found {quant}.")
+        print("Local model", tag, "|", quant, flush=True)
+
     def model_info(self):
         response = self.session.post(self.url + "/api/show", json={
             "model": self.config["model"]

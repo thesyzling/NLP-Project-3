@@ -1,46 +1,85 @@
-# Project III — Technical Report
+# Project III · Technical report
 
-## Document and method
+## Long document summarization
 
-The experiment summarizes Nelson F. Liu et al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL 12 (2024), pages 157–173. The input is the paper narrative and experimental appendices; the abstract and bibliography are excluded. The 145-word author-written abstract is the human reference and is never sent to Ollama. PDF extraction used pypdf 5.9.0. The source is CC BY 4.0; see data/SOURCE.md.
+### Research question
 
-The full text contains 6,348 words and 9,175 tokens under the bundled Qwen tokenizer. This is 2.24 times the 4,096-token working context. The model reports a maximum context of 262,144; the experiment uses 4,096 to fit local GPU memory. Paragraphs are packed up to 2,300 content tokens and split at sentence/word boundaries when needed. Map outputs are capped at 384 tokens; Reduce outputs at 512, with a 128-token safety reserve. Five Map chunks feed one Reduce call.
+How can a local model summarize a paper that exceeds its working context? We compared Map-Reduce with a single call on the beginning of the same paper.
 
-Model: qwen3:4b-instruct, Q4_K_M, 4-bit, 4.0B parameters; Ollama 0.18.3. Temperature 0.1, seed 42, top_k 20, top_p 0.8, min_p 0, repeat_penalty 1.0, num_ctx 4096, stream=false, think=false. Map/Reduce use different instructions. No fine-tuning or cloud API was used.
+### Source and reference
 
-## ROUGE results
+Liu et al., Lost in the Middle: How Language Models Use Long Contexts, TACL 12 (2024), pp. 157–173. We used pypdf 5.9.0 to extract the main text and experimental appendices. We excluded the bibliography and kept the authors’ 145-word abstract separate for evaluation. The model never received the abstract.
 
-ROUGE-score 0.1.2 uses English stemming and one reference. Scores are F1 on a 0–1 scale.
+### Token budget
 
-| Run | Input tokens | Chunks | ROUGE-1 | ROUGE-2 | ROUGE-L |
+The bundled Qwen tokenizer counted 6,348 words as 9,175 tokens, 2.24 times the working context of 4,096. The model reports a maximum of 262,144. We configured a smaller context for the laptop GPU. Each prompt includes chat formatting. We reserve 384 tokens for Map or 512 for Reduce and the baseline, plus 128 safety tokens.
+
+### From pages to one summary
+
+Each of the 14 retained PDF page blocks can contain several paragraphs. We pack them in order up to 2,300 source tokens and split oversized blocks by sentence or word. Some page breaks interrupt sentences. Five Map calls extract facts. One Reduce call combines the five summaries and removes repetition. Larger inputs can require several Reduce levels.
+
+### Local inference
+
+qwen3:4b-instruct · Q4_K_M · Ollama 0.18.3. Settings include temperature 0.1, seed 42, top_k 20, top_p 0.8, min_p 0.0, repeat_penalty 1.0, num_ctx 4096, stream false and think false. No fine-tuning or cloud inference was used.
+
+### Reproduction
+
+Run SETUP.cmd once and open SUNUMU_AC.cmd. The notebook recomputes scores from local outputs. README.md lists the four inference commands. AI tools assisted with implementation and analysis.
+
+## ROUGE and runtime
+
+### Metric
+
+ROUGE-score 0.1.2 uses English stemming and the same author abstract for every row. F1 ranges from 0 to 1. R-1 compares words, R-2 compares adjacent word pairs and R-L uses the longest common subsequence.
+
+| Method | Tokens | Chunks | R-1 | R-2 | R-L |
 |---|---:|---:|---:|---:|---:|
-| full_map_reduce | 9175 | 5 | 0.293 | 0.087 | 0.155 |
-| truncated_baseline | 3391 | 1 | 0.567 | 0.255 | 0.340 |
-| comparison_large_chunks | 5000 | 5 | 0.335 | 0.107 | 0.176 |
-| comparison_small_chunks | 5000 | 7 | 0.383 | 0.128 | 0.180 |
+| Full Map-Reduce | 9175 | 5 | 0.293 | 0.087 | 0.155 |
+| Beginning only | 3391 | 1 | 0.567 | 0.255 | 0.340 |
+| Target 1,500 | 5000 | 5 | 0.335 | 0.107 | 0.176 |
+| Target 900 | 5000 | 7 | 0.383 | 0.128 | 0.180 |
+| Without Reduce | 9175 | 5 | 0.216 | 0.091 | 0.117 |
 
-The truncated beginning baseline scores higher than full Map-Reduce (ROUGE-1 0.567 vs. 0.293). This is largely because the reference is the article abstract and the beginning repeats its framing and wording. Lexical overlap does not show that the baseline covers more of the whole paper.
+### Baseline
 
-The same 5,000-token prefix was tested with 1,500-token targets (5 chunks) and 900-token targets (7 chunks). The smaller chunks score somewhat higher across the three metrics, while requiring two more Map calls. This is a single comparison on one document and one reference.
+The prefix used 3,391 tokens and took 3.91 s versus 25.77 s for the full pipeline. Shared wording between the introduction and abstract may favor the prefix. A higher overlap score cannot establish whole-paper coverage.
 
-## Lost in the Middle and factual checks
+### Chunk size
 
-| Position | Selected source fact | Map stage | Final summary |
-|---|---|---|---|
-| Beginning | Transformer attention cost grows quadratically with sequence length; early context windows were commonly 512–2048 tokens. | The introduction says attention cost grows quadratically and cites 512–2,048-token contexts. This detail is absent from Map 1 and the final summary. |
-| Middle | GPT-3.5-Turbo performance falls over 20 percentage points when the relevant passage is placed in the middle in 20- and 30-document conditions. | The experiment reports a >20% drop in 20/30-document settings. Map 2 and the final summary retain this point. |
-| End | Llama-2 7B shows recency bias; 13B and 70B show primacy and recency bias. Fine-tuning reduces the 13B worst-case disparity but has little effect on 70B. | Appendix E compares Llama-2 7B/13B/70B positional bias and fine-tuning. Map 5 retains the scale details; the final summary omits them. |
+Both targets use the same first 5,000 tokens. The smaller target scored slightly higher with two extra Map calls. Total Ollama time rose from 16.95 to 22.48 s. The full-paper abstract provides only a partial reference for this passage.
 
-Map-Reduce prevents the entire source from being cut to one context window, but it does not ensure every fact survives successive compression. The central middle-position finding remains, while a beginning detail is lost during Map and final-appendix details are lost during Reduce. This positional content audit is not a controlled measurement of Qwen’s own Lost in the Middle bias.
+### Question 1 · Removing Reduce
 
-One Map output incorrectly assigns the paper’s 56.1% closed-book baseline to a middle-position result. The master summary omits this figure. The error appears in Map, not in the final summary. ROUGE alone would not identify this mistake.
+Removing the model-call line leaves the five Map texts joined in order. Reduce compressed 679 words to 163. ROUGE-1 rose from 0.216 to 0.293 and ROUGE-L rose too. ROUGE-2 fell slightly.
 
-## Limits and reproduction
+![ROUGE comparison](results/rouge_comparison.png)
 
-The paper’s abstract is a concise reference, not a complete summary of every appendix. ROUGE is a surface-overlap measure, and one reference can favor wording near the beginning. The fact audit is manual; keyword hits are only a screening aid. No statistical significance or general model-quality claim is made.
+## What survived compression?
 
-Run SETUP.cmd, open the notebook with SUNUMU_AC.cmd, then use the saved results. To reproduce inference, run the four commands in README.md from this folder. Each run saves prompts, raw responses, token counts, parameters and metrics under results/.
+### Lost in the Middle
 
-Sources: https://aclanthology.org/2024.tacl-1.9/ ; https://docs.ollama.com/api/chat ; https://github.com/google-research/google-research/tree/master/rouge
+Models can miss evidence in the middle of a long input. We followed three facts from the source to their local summaries and then to the master summary. Keyword searches helped locate passages. We compared the meaning at each stage.
 
-AI tools assisted with coding and qualitative analysis. No model training or cloud inference was performed.
+### Beginning   /   lost in Map
+
+The introduction discusses quadratic attention cost and early context lengths of 512 to 2,048 tokens. Map 1 omits this point. It does not appear in the final summary.
+
+### Middle   /   retained
+
+The paper describes a drop of over 20% for GPT-3.5-Turbo and discusses 20- and 30-document settings. Map 2 and the final summary retain the drop. This is a finding from the source paper.
+
+### End   /   partly retained
+
+Map 5 includes the different positional biases of Llama-2 7B, 13B and 70B. The final summary mentions 13B and 70B but loses the contrast with 7B and the detailed comparison of fine-tuning effects.
+
+### Question 16 · A change in certainty
+
+The authors hypothesize that earlier work missed primacy bias because the models were small. Map 5 presents model size as a definite cause. Reduce repeats the claim. Separately, Map 1 mislabels the 56.1% closed-book score as a middle-position result. Reduce drops that number.
+
+### Limits
+
+Processing every block avoids losing the whole tail of the document. It cannot guarantee factual accuracy. A controlled position test would move the same fact across positions. One paper and one abstract cannot establish a general effect of chunk size.
+
+### Source
+
+ACL Anthology · https://aclanthology.org/2024.tacl-1.9/ · CC BY 4.0. The PDF, tokenizer provenance, model settings and recorded calls accompany the notebook.

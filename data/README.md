@@ -10,3 +10,5 @@
 Recreate document.txt and reference.txt with:
 
     python prepare_document.py
+
+The extractor removes line breaks within each retained page. The 14 blank-line blocks track pages. A sentence can cross a page boundary. The notebook shows an example at the boundary of chunks 3 and 4.

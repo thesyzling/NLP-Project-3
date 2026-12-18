@@ -36,14 +36,29 @@ def split_for(text, budget, config, chunk_tokens):
             raise AssertionError("Chunk exceeded its requested token/context budget.")
     return chunks
 
+def reduce_level(summaries, fits, call, level):
+    """Group ordered summaries, then replace each group with its Ollama summary."""
+    groups = pack_parts(summaries, fits)
+    groups = [call("reduce", level, i + 1, group) for i, group in enumerate(groups)]
+    return groups
+
+def source_name(text, candidates):
+    for name in candidates:
+        if name and (ROOT / name).is_file() and (ROOT / name).read_text(encoding="utf-8").strip() == text:
+            return name
+    return None
+
 def create_run(label, config, document, reference, budget, chunks):
     folder = ROOT / "results" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ") + "_" + label)
     folder.mkdir(parents=True, exist_ok=False)
-    write_json(folder / "config.json", {**config, "run_label": label})
+    source = source_name(document, [config["document_path"], "data/comparison_part.txt"])
+    target = source_name(reference, [config["reference_path"]])
+    write_json(folder / "config.json", {**config, "run_label": label,
+               "document_path": source, "reference_path": target})
     write_json(folder / "inputs.json", {
-        "document": "data/comparison_part.txt" if label.startswith("comparison") else "data/document.txt",
+        "document": source,
         "document_sha256": hashlib.sha256(document.encode()).hexdigest(),
-        "reference": "data/reference.txt", "document_tokens": len(budget.tokenizer.encode(document, add_special_tokens=False)),
+        "reference": target, "document_tokens": len(budget.tokenizer.encode(document, add_special_tokens=False)),
         "reference_sha256": hashlib.sha256(reference.encode()).hexdigest(),
         "chunk_count": len(chunks), "chunk_content_tokens": [len(budget.tokenizer.encode(c, add_special_tokens=False)) for c in chunks],
     })
@@ -55,7 +70,8 @@ def create_run(label, config, document, reference, budget, chunks):
                 for i, chunk in enumerate(chunks)])
     return folder
 
-def execute(config, document, reference, label, chunk_tokens):
+def execute(config, document, reference, label, chunk_tokens, *, show_maps=False):
+    config = {**config, "chunk_tokens": chunk_tokens}
     budget, tokenizer = tokenizer_and_budget(config)
     chunks = split_for(document, budget, config, chunk_tokens)
     folder = create_run(label, config, document, reference, budget, chunks)
@@ -77,6 +93,7 @@ def execute(config, document, reference, label, chunk_tokens):
                 raise ValueError(f"{phase} input exceeds num_ctx after output and safety reserves.")
             entry = {"phase": phase, "level": level, "index": index,
                      "estimated_prompt_tokens": budget.count(messages), "input": value,
+                     "instruction": messages[0]["content"],
                      "request_options": {**{key: config[key] for key in ("temperature", "seed", "top_k", "top_p", "min_p", "repeat_penalty", "num_ctx")},
                                         "num_predict": output_tokens, "think": False}}
             try:
@@ -90,6 +107,8 @@ def execute(config, document, reference, label, chunk_tokens):
                 text = response["message"]["content"].strip()
                 if not text:
                     raise RuntimeError("Ollama returned an empty summary.")
+                if show_maps and phase == "map":
+                    print(f"\nMAP {index}/{len(chunks)}\n{text}", flush=True)
                 return text
             except Exception as error:
                 entry["error"] = f"{type(error).__name__}: {error}"
@@ -105,8 +124,7 @@ def execute(config, document, reference, label, chunk_tokens):
             summaries = maps
             for level in range(1, config["max_reduce_levels"] + 1):
                 fits_reduce = lambda piece: budget.fits(prompt(piece, "reduce", config["language"]), config["reduce_output_tokens"])
-                groups = pack_parts(summaries, fits_reduce)
-                reduced = [call("reduce", level, i + 1, group) for i, group in enumerate(groups)]
+                reduced = reduce_level(summaries, fits_reduce, call, level)
                 write_json(folder / f"reduce_level_{level}.json", reduced)
                 if len(reduced) == 1:
                     (folder / "summary.txt").write_text(reduced[0] + "\n", encoding="utf-8")
@@ -134,8 +152,8 @@ def execute(config, document, reference, label, chunk_tokens):
             write_json(folder / "status.json", {"status": "failed", "error": str(error)})
             raise
 
-def baseline(config, document, reference, label="naive_baseline"):
-    budget, tokenizer = tokenizer_and_budget(config)
+def prefix_for(document, budget, config):
+    tokenizer = budget.tokenizer
     tokens = tokenizer.encode(document, add_special_tokens=False)
     fit = lambda value: budget.fits(prompt(value, "baseline", config["language"]), config["reduce_output_tokens"])
     low, high = 1, len(tokens)
@@ -146,7 +164,13 @@ def baseline(config, document, reference, label="naive_baseline"):
             low = middle
         else:
             high = middle - 1
-    truncated = tokenizer.decode(tokens[:low])
+    return tokenizer.decode(tokens[:low])
+
+def baseline(config, document, reference, label="naive_baseline"):
+    config = {**config, "chunk_tokens": None}
+    budget, tokenizer = tokenizer_and_budget(config)
+    truncated = prefix_for(document, budget, config)
+    low = len(tokenizer.encode(truncated, add_special_tokens=False))
     folder = create_run(label, config, document, reference, budget, [truncated])
     write_json(folder / "chunks.json", [{"id": 1, "text": truncated, "content_tokens": low}])
     client = LocalOllama(config)
@@ -155,12 +179,21 @@ def baseline(config, document, reference, label="naive_baseline"):
             "ollama_version": client.session.get(client.url + "/api/version", timeout=15).json()["version"],
             "generation": {**{key: config[key] for key in ("temperature", "seed", "top_k", "top_p", "min_p", "repeat_penalty", "num_ctx")},
                            "num_predict": config["reduce_output_tokens"]}}
-    info["ollama_version"] = client.session.get(client.url + "/api/version", timeout=15).json()["version"]
     write_json(folder / "model_info.json", info)
-    response = client.chat(prompt(truncated, "baseline", config["language"]), config["temperature"], config["seed"], config["reduce_output_tokens"])
+    messages = prompt(truncated, "baseline", config["language"])
+    try:
+        response = client.chat(messages, config["temperature"], config["seed"], config["reduce_output_tokens"])
+        if response.get("done_reason") == "length":
+            raise RuntimeError("Ollama truncated the baseline summary.")
+        if response.get("prompt_eval_count", 0) + config["reduce_output_tokens"] + config["safety_tokens"] > config["num_ctx"]:
+            raise RuntimeError("Baseline prompt exceeded the context budget.")
+    except Exception as error:
+        write_json(folder / "status.json", {"status": "failed", "error": str(error)})
+        raise
     summary = response["message"]["content"].strip()
     (folder / "summary.txt").write_text(summary + "\n", encoding="utf-8")
     (folder / "calls.jsonl").write_text(json.dumps({"phase": "baseline", "input_tokens": low,
+        "input": truncated, "instruction": messages[0]["content"],
         "request_options": {**{key: config[key] for key in ("temperature", "seed", "top_k", "top_p", "min_p", "repeat_penalty", "num_ctx")},
                             "num_predict": config["reduce_output_tokens"], "think": False},
         "response": response}, ensure_ascii=False) + "\n", encoding="utf-8")
